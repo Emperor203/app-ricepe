@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AiFillHeart, AiOutlineHeart, AiOutlineCheck } from 'react-icons/ai';
 import { FiArrowLeft, FiClock, FiPlay, FiPause, FiRotateCcw, FiShare2 } from 'react-icons/fi';
-import { extractYoutubeId, fetchByCategory, fetchRecipe } from '../utils';
+import { extractYoutubeId, fetchByCategory, fetchRecipe, translateStep } from '../utils';
 import { isFavoriteRecipe, toggleFavoriteRecipe } from '../utils/favorites';
 import Loading from '../components/Loading';
 import RecipeCard from '../components/RecipeCard';
@@ -18,13 +18,15 @@ function formatTimer(totalSec) {
 
 const RecipeDetail = () => {
   const { id } = useParams();
-  const { t, tCategory } = useLang();
+  const { lang, t, tCategory } = useLang();
   const [recipe, setRecipe] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [fav, setFav] = useState(false);
   const [checkedItems, setCheckedItems] = useState({});
   const [copied, setCopied] = useState(false);
+  const [translatedSteps, setTranslatedSteps] = useState([]);
+  const [translating, setTranslating] = useState(false);
 
   // Built-in cooking timer
   const [timerSec, setTimerSec] = useState(600);
@@ -91,6 +93,38 @@ const RecipeDetail = () => {
       .map((s) => s.trim())
       .filter((s) => s.length > 3);
   }, [recipe]);
+
+  // Auto-translate instructions when language is RU or UZ
+  useEffect(() => {
+    if (!steps.length) {
+      setTranslatedSteps([]);
+      return;
+    }
+    if (lang === 'en') {
+      setTranslatedSteps(steps);
+      setTranslating(false);
+      return;
+    }
+
+    let cancelled = false;
+    setTranslating(true);
+    setTranslatedSteps(steps);
+
+    Promise.all(steps.map((step) => translateStep(step, lang)))
+      .then((res) => {
+        if (!cancelled) {
+          setTranslatedSteps(res);
+          setTranslating(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setTranslating(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [steps, lang]);
 
   const youtubeId = useMemo(
     () => extractYoutubeId(recipe?.strYoutube),
@@ -307,11 +341,18 @@ const RecipeDetail = () => {
       {/* Step-by-step Instructions + Video */}
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="fv-surface rounded-3xl p-6">
-          <h2 className="text-xl font-bold text-[var(--fv-ink)]">
-            {t.instructions}
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xl font-bold text-[var(--fv-ink)]">
+              {t.instructions}
+            </h2>
+            {translating && (
+              <span className="text-xs font-semibold text-[var(--fv-accent)] animate-pulse">
+                {lang === 'uz' ? 'Tarjima qilinmoqda...' : 'Перевод...'}
+              </span>
+            )}
+          </div>
           <ol className="mt-5 space-y-4">
-            {steps.map((step, idx) => (
+            {(translatedSteps.length ? translatedSteps : steps).map((step, idx) => (
               <li key={idx} className="flex gap-3.5">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fv-accent)]/15 text-xs font-extrabold text-[var(--fv-accent)]">
                   {idx + 1}

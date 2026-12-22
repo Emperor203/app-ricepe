@@ -77,3 +77,36 @@ export function extractYoutubeId(url) {
     return '';
   }
 }
+
+export async function translateStep(text, targetLang) {
+  if (!text || targetLang === 'en') return text;
+  const cacheKey = `fv:tr:${targetLang}:${text.slice(0, 60)}:${text.length}`;
+  try {
+    const cached = window.localStorage.getItem(cacheKey);
+    if (cached) return cached;
+  } catch {
+    // Ignore
+  }
+
+  try {
+    const chunk = text.slice(0, 480);
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+      chunk
+    )}&langpair=en|${encodeURIComponent(targetLang)}`;
+    const res = await fetch(url);
+    if (!res.ok) return text;
+    const data = await res.json();
+    const translated = data?.responseData?.translatedText;
+    if (translated && !translated.includes('MYMEMORY WARNING')) {
+      try {
+        window.localStorage.setItem(cacheKey, translated);
+      } catch {
+        // Ignore
+      }
+      return translated;
+    }
+  } catch {
+    // Fallback to original
+  }
+  return text;
+}
