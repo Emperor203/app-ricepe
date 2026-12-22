@@ -1,28 +1,50 @@
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { fetchRecipe, fetchRecipes } from '../utils';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { AiFillHeart, AiOutlineHeart, AiOutlineCheck } from 'react-icons/ai';
+import { FiArrowLeft, FiClock, FiPlay, FiPause, FiRotateCcw, FiShare2 } from 'react-icons/fi';
+import { extractYoutubeId, fetchByCategory, fetchRecipe } from '../utils';
+import { isFavoriteRecipe, toggleFavoriteRecipe } from '../utils/favorites';
 import Loading from '../components/Loading';
-import { AiFillPushpin } from 'react-icons/ai';
 import RecipeCard from '../components/RecipeCard';
 
+function formatTimer(totalSec) {
+  const mins = Math.floor(totalSec / 60)
+    .toString()
+    .padStart(2, '0');
+  const secs = (totalSec % 60).toString().padStart(2, '0');
+  return `${mins}:${secs}`;
+}
 
 const RecipeDetail = () => {
   const { id } = useParams();
   const [recipe, setRecipe] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [fav, setFav] = useState(false);
+  const [checkedItems, setCheckedItems] = useState({});
+  const [copied, setCopied] = useState(false);
+
+  // Built-in cooking timer
+  const [timerSec, setTimerSec] = useState(600);
+  const [timerRunning, setTimerRunning] = useState(false);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setCheckedItems({});
+    setTimerRunning(false);
+    setTimerSec(600);
+
     const getRecipe = async () => {
       setLoading(true);
       try {
         const data = await fetchRecipe(id);
         setRecipe(data);
+        setFav(isFavoriteRecipe(data?.idMeal));
 
-        if (data?.strMeal) {
-          const rec = await fetchRecipes(data.strMeal);
+        if (data?.strCategory) {
+          const rec = await fetchByCategory(data.strCategory);
           setRecommendations(
-            rec.filter(r => r.idMeal !== data.idMeal).slice(0, 5)
+            rec.filter((r) => r.idMeal !== data.idMeal).slice(0, 4)
           );
         }
       } catch (err) {
@@ -35,57 +57,297 @@ const RecipeDetail = () => {
     getRecipe();
   }, [id]);
 
+  useEffect(() => {
+    if (!timerRunning) return;
+    if (timerSec <= 0) {
+      setTimerRunning(false);
+      return;
+    }
+    const interval = setInterval(() => {
+      setTimerSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [timerRunning, timerSec]);
+
+  const ingredients = useMemo(() => {
+    if (!recipe) return [];
+    const list = [];
+    for (let i = 1; i <= 20; i += 1) {
+      const ing = recipe[`strIngredient${i}`]?.trim();
+      const measure = recipe[`strMeasure${i}`]?.trim();
+      if (ing) {
+        list.push({ name: ing, measure: measure || '' });
+      }
+    }
+    return list;
+  }, [recipe]);
+
+  const steps = useMemo(() => {
+    if (!recipe?.strInstructions) return [];
+    return recipe.strInstructions
+      .split(/\r?\n+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 3);
+  }, [recipe]);
+
+  const youtubeId = useMemo(
+    () => extractYoutubeId(recipe?.strYoutube),
+    [recipe?.strYoutube]
+  );
+
+  const checkedCount = Object.values(checkedItems).filter(Boolean).length;
+
+  const handleToggleFav = () => {
+    if (!recipe) return;
+    toggleFavoriteRecipe(recipe);
+    setFav((prev) => !prev);
+  };
+
+  const handleShare = () => {
+    navigator.clipboard?.writeText(window.location.href).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   if (loading) {
     return (
-      <div className="w-full h-[100vh] flex items-center justify-center">
+      <div className="flex h-[75vh] w-full items-center justify-center">
         <Loading />
       </div>
     );
   }
 
   if (!recipe) {
-    return <p className="text-white text-center mt-10">Recipe not found</p>;
-  }
-
-  // Ингредиенты
-  const ingredients = [];
-  for (let i = 1; i <= 20; i++) {
-    const ing = recipe[`strIngredient${i}`];
-    const measure = recipe[`strMeasure${i}`];
-    if (ing) ingredients.push(`${ing} - ${measure}`);
+    return (
+      <div className="mx-auto max-w-xl px-4 py-24 text-center">
+        <p className="text-lg font-semibold text-[var(--fv-ink)]">Recipe not found</p>
+        <Link
+          to="/"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--fv-accent)] px-5 py-2 text-sm font-bold text-black"
+        >
+          <FiArrowLeft /> Back to Home
+        </Link>
+      </div>
+    );
   }
 
   return (
-    <div className="w-full px-4 lg:px-20 py-10 text-white">
-      <h1 className="text-3xl font-bold mb-5 text-center">{recipe.strMeal}</h1>
-      <img
-        src={recipe.strMealThumb}
-        alt={recipe.strMeal}
-        className="w-full md:w-1/2 mx-auto rounded-md mb-5"
-      />
+    <div className="mx-auto max-w-[1280px] px-4 py-8 md:px-10 lg:px-16">
+      {/* Top Bar */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/"
+          className="fv-surface inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[var(--fv-ink)] transition hover:border-[var(--fv-accent)]"
+        >
+          <FiArrowLeft /> All Recipes
+        </Link>
 
-      {/* Ingredients */}
-      <div>
-        <h2 className="text-2xl text-green-500 underline mb-3">Ingredients</h2>
-        <ul className="list-disc list-inside mb-5">
-          {ingredients.map((item, idx) => (
-            <li key={idx}>{item}</li>
-          ))}
-        </ul>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="fv-surface inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[var(--fv-ink)] transition hover:border-[var(--fv-accent)]"
+          >
+            <FiShare2 />
+            {copied ? 'Link Copied!' : 'Share'}
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleFav}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition ${
+              fav
+                ? 'bg-rose-500 text-white'
+                : 'fv-surface text-[var(--fv-ink)] hover:border-rose-500'
+            }`}
+          >
+            {fav ? <AiFillHeart /> : <AiOutlineHeart />}
+            {fav ? 'Saved' : 'Save Recipe'}
+          </button>
+        </div>
       </div>
 
-      {/* Instructions */}
-      <div>
-        <h2 className="text-2xl text-green-500 underline mb-3">Instructions</h2>
-        <p>{recipe.strInstructions}</p>
+      {/* Hero Split */}
+      <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
+        <div className="fv-surface overflow-hidden rounded-3xl">
+          <img
+            src={recipe.strMealThumb}
+            alt={recipe.strMeal}
+            className="aspect-[4/3] w-full object-cover"
+          />
+        </div>
+
+        <div className="flex flex-col gap-5">
+          <div>
+            <div className="flex flex-wrap gap-2 text-xs font-bold">
+              {recipe.strCategory && (
+                <span className="rounded-full bg-[var(--fv-accent)]/15 px-3 py-1 text-[var(--fv-accent)]">
+                  {recipe.strCategory}
+                </span>
+              )}
+              {recipe.strArea && (
+                <span className="rounded-full bg-[var(--fv-accent-warm)]/15 px-3 py-1 text-[var(--fv-accent-warm)]">
+                  {recipe.strArea} Cuisine
+                </span>
+              )}
+            </div>
+            <h1 className="mt-3 text-3xl font-extrabold leading-tight text-[var(--fv-ink)] sm:text-4xl">
+              {recipe.strMeal}
+            </h1>
+          </div>
+
+          {/* Interactive Cooking Timer */}
+          <div className="fv-surface rounded-2xl p-4">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--fv-accent)]">
+                <FiClock /> Cooking Timer
+              </span>
+              <span
+                className={`font-mono text-2xl font-extrabold ${
+                  timerSec === 0 ? 'text-rose-500 animate-pulse' : 'text-[var(--fv-ink)]'
+                }`}
+              >
+                {formatTimer(timerSec)}
+              </span>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {[5, 10, 15, 30].map((min) => (
+                  <button
+                    key={min}
+                    type="button"
+                    onClick={() => {
+                      setTimerRunning(false);
+                      setTimerSec(min * 60);
+                    }}
+                    className="fv-surface-hi cursor-pointer rounded-full px-3 py-1 text-xs font-semibold text-[var(--fv-ink-dim)] hover:text-[var(--fv-ink)]"
+                  >
+                    {min}m
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTimerRunning((v) => !v)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--fv-accent)] px-4 py-1.5 text-xs font-bold text-black"
+                >
+                  {timerRunning ? <FiPause /> : <FiPlay />}
+                  {timerRunning ? 'Pause' : 'Start'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTimerRunning(false);
+                    setTimerSec(600);
+                  }}
+                  aria-label="Reset timer"
+                  className="fv-surface-hi flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--fv-ink)]"
+                >
+                  <FiRotateCcw size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Ingredients Checklist */}
+          <div className="fv-surface rounded-2xl p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[var(--fv-ink)]">
+                Ingredients Checklist
+              </h2>
+              <span className="text-xs font-semibold text-[var(--fv-accent)]">
+                {checkedCount} / {ingredients.length} ready
+              </span>
+            </div>
+
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {ingredients.map((item, idx) => {
+                const isDone = Boolean(checkedItems[idx]);
+                return (
+                  <li key={`${item.name}-${idx}`}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCheckedItems((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                      }
+                      className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                        isDone
+                          ? 'border-[var(--fv-accent)]/40 bg-[var(--fv-accent)]/10 text-[var(--fv-ink-dim)] line-through'
+                          : 'border-[var(--fv-border)] bg-[var(--fv-surface-hi)] text-[var(--fv-ink)] hover:border-[var(--fv-accent)]'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                          isDone
+                            ? 'border-[var(--fv-accent)] bg-[var(--fv-accent)] text-black'
+                            : 'border-[var(--fv-ink-dim)]'
+                        }`}
+                      >
+                        {isDone && <AiOutlineCheck size={11} />}
+                      </span>
+                      <span className="flex-1 font-medium">{item.name}</span>
+                      {item.measure && (
+                        <span className="shrink-0 text-[11px] text-[var(--fv-ink-dim)]">
+                          {item.measure}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
       </div>
 
-      {/* Recommendations */}
+      {/* Step-by-step Instructions + Video */}
+      <div className="mt-10 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="fv-surface rounded-3xl p-6">
+          <h2 className="text-xl font-bold text-[var(--fv-ink)]">
+            Step-by-Step Instructions
+          </h2>
+          <ol className="mt-5 space-y-4">
+            {steps.map((step, idx) => (
+              <li key={idx} className="flex gap-3.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fv-accent)]/15 text-xs font-extrabold text-[var(--fv-accent)]">
+                  {idx + 1}
+                </span>
+                <p className="text-sm leading-relaxed text-[var(--fv-ink-dim)]">
+                  {step}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        {youtubeId && (
+          <div className="fv-surface h-fit rounded-3xl p-6">
+            <h2 className="mb-4 text-xl font-bold text-[var(--fv-ink)]">
+              Video Tutorial
+            </h2>
+            <div className="aspect-video w-full overflow-hidden rounded-2xl bg-black">
+              <iframe
+                src={`https://www.youtube.com/embed/${youtubeId}`}
+                title={`${recipe.strMeal} video tutorial`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full border-0"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Smart Recommendations */}
       {recommendations.length > 0 && (
-        <div className="mt-10">
-          <h2 className="text-2xl text-green-500 underline mb-3">Also Try This</h2>
-          <div className="flex flex-wrap gap-6">
-            {recommendations.map(rec => (
+        <div className="mt-12">
+          <h2 className="mb-5 text-2xl font-bold text-[var(--fv-ink)]">
+            More {recipe.strCategory} Dishes
+          </h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {recommendations.map((rec) => (
               <RecipeCard key={rec.idMeal} recipe={rec} />
             ))}
           </div>
