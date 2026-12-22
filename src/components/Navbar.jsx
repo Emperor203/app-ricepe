@@ -6,8 +6,14 @@ import { AiOutlineClose, AiFillHeart } from 'react-icons/ai';
 import { FiSun, FiMoon, FiShuffle } from 'react-icons/fi';
 import { getFavorites } from '../utils/favorites';
 import { fetchRandomRecipe } from '../utils';
+import { useLang } from '../utils/i18n';
 
 const THEME_KEY = 'flavorverse:theme';
+const LANGS = [
+  { id: 'ru', label: 'RU' },
+  { id: 'uz', label: 'UZ' },
+  { id: 'en', label: 'EN' },
+];
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -15,6 +21,7 @@ const Navbar = () => {
   const [theme, setTheme] = useState('dark');
   const [rolling, setRolling] = useState(false);
   const navigate = useNavigate();
+  const { lang, setLang, t } = useLang();
 
   useEffect(() => {
     const syncFavs = () => setFavCount(getFavorites().length);
@@ -80,12 +87,12 @@ const Navbar = () => {
         <ul className="hidden items-center gap-7 text-sm font-medium text-[var(--fv-ink-dim)] md:flex">
           <li>
             <Link to="/" className="transition hover:text-[var(--fv-ink)]">
-              Home
+              {t.home}
             </Link>
           </li>
           <li>
             <a href="/#recipes" className="transition hover:text-[var(--fv-ink)]">
-              Explore
+              {t.explore}
             </a>
           </li>
           <li>
@@ -94,7 +101,7 @@ const Navbar = () => {
               className="inline-flex items-center gap-1.5 transition hover:text-[var(--fv-ink)]"
             >
               <AiFillHeart className="text-rose-500" />
-              Favorites
+              {t.favorites}
               {favCount > 0 && (
                 <span className="rounded-full bg-[var(--fv-accent)] px-2 py-0.5 text-[11px] font-bold text-black">
                   {favCount}
@@ -105,6 +112,24 @@ const Navbar = () => {
         </ul>
 
         <div className="hidden items-center gap-2.5 md:flex">
+          {/* Language switcher: RU / UZ / EN */}
+          <div className="fv-surface flex items-center rounded-full p-0.5 text-[11px] font-bold">
+            {LANGS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setLang(item.id)}
+                className={`cursor-pointer rounded-full px-2.5 py-1 transition ${
+                  lang === item.id
+                    ? 'bg-[var(--fv-accent)] text-black'
+                    : 'text-[var(--fv-ink-dim)] hover:text-[var(--fv-ink)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={handleRandomRecipe}
@@ -112,7 +137,7 @@ const Navbar = () => {
             className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--fv-accent)] px-4 py-2 text-xs font-bold text-black transition hover:brightness-110 disabled:opacity-60"
           >
             <FiShuffle className={rolling ? 'animate-spin' : ''} />
-            {rolling ? 'Picking...' : 'Surprise Me'}
+            {rolling ? t.picking : t.surpriseMe}
           </button>
 
           <button
@@ -147,15 +172,31 @@ const Navbar = () => {
 
       {open && (
         <div className="flex flex-col gap-4 border-t border-[var(--fv-border)] bg-[var(--fv-surface)] px-6 py-5 text-sm font-medium text-[var(--fv-ink)] md:hidden">
+          <div className="flex items-center gap-1.5">
+            {LANGS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setLang(item.id)}
+                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  lang === item.id
+                    ? 'bg-[var(--fv-accent)] text-black'
+                    : 'fv-surface-hi text-[var(--fv-ink-dim)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <Link to="/" onClick={() => setOpen(false)}>
-            Home
+            {t.home}
           </Link>
           <a href="/#recipes" onClick={() => setOpen(false)}>
-            Explore Recipes
+            {t.explore}
           </a>
           <Link to="/favorites" onClick={() => setOpen(false)} className="flex items-center gap-2">
             <AiFillHeart className="text-rose-500" />
-            Favorites ({favCount})
+            {t.favorites} ({favCount})
           </Link>
           <button
             type="button"
@@ -163,7 +204,7 @@ const Navbar = () => {
             className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--fv-accent)] px-4 py-2 text-xs font-bold text-black"
           >
             <FiShuffle />
-            Surprise Me
+            {t.surpriseMe}
           </button>
         </div>
       )}

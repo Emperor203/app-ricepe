@@ -9,6 +9,7 @@ import {
   fetchCategories,
   fetchRecipes,
 } from '../utils';
+import { useLang } from '../utils/i18n';
 
 const QUICK_CATEGORIES = [
   'All',
@@ -22,6 +23,7 @@ const QUICK_CATEGORIES = [
 ];
 
 function Recipes() {
+  const { t, tCategory } = useLang();
   const [allRecipes, setAllRecipes] = useState([]);
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -139,7 +141,7 @@ function Recipes() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search recipes (e.g. Pasta, Chicken, Cake, Curry)..."
+            placeholder={t.searchPlaceholder}
             className="fv-surface h-12 w-full rounded-full pl-5 pr-12 text-sm text-[var(--fv-ink)] placeholder:text-[var(--fv-ink-dim)] outline-none transition focus:border-[var(--fv-accent)]"
           />
           <button
@@ -157,7 +159,7 @@ function Recipes() {
           aria-label="Filter by world cuisine"
           className="fv-surface h-12 cursor-pointer rounded-full px-4 text-sm text-[var(--fv-ink)] outline-none focus:border-[var(--fv-accent)] sm:w-52"
         >
-          <option value="">All Cuisines</option>
+          <option value="">{t.allCuisines}</option>
           {areas.map((area) => (
             <option key={area} value={area}>
               {area}
@@ -181,7 +183,7 @@ function Recipes() {
                   : 'fv-surface text-[var(--fv-ink-dim)] hover:border-[var(--fv-accent)] hover:text-[var(--fv-ink)]'
               }`}
             >
-              {cat}
+              {tCategory(cat)}
             </button>
           );
         })}
@@ -191,14 +193,16 @@ function Recipes() {
       <div className="mt-6 flex items-center justify-between text-xs text-[var(--fv-ink-dim)]">
         <span>
           {activeArea
-            ? `${activeArea} Cuisine`
+            ? `${activeArea} • ${t.cuisineSuffix}`
             : activeCategory && activeCategory !== 'All'
-              ? `${activeCategory} Recipes`
+              ? `${tCategory(activeCategory)} • ${t.recipesSuffix}`
               : query
-                ? `Search: "${query}"`
-                : 'Featured Recipes'}
+                ? `${t.searchPrefix}: "${query}"`
+                : t.featuredRecipes}
         </span>
-        <span>{allRecipes.length} dishes</span>
+        <span>
+          {allRecipes.length} {t.dishes}
+        </span>
       </div>
 
       {/* Grid */}
@@ -221,14 +225,14 @@ function Recipes() {
                 onClick={() => setLimit((prev) => prev + 12)}
                 className="cursor-pointer rounded-full bg-[var(--fv-accent)] px-7 py-2.5 text-sm font-bold text-black transition hover:brightness-110"
               >
-                Show More ({allRecipes.length - limit} left)
+                {t.showMore} ({allRecipes.length - limit} {t.left})
               </button>
             </div>
           )}
         </>
       ) : (
         <div className="fv-surface mt-8 rounded-2xl p-12 text-center text-[var(--fv-ink-dim)]">
-          No recipes found. Try another keyword or pick a category above.
+          {t.noRecipes}
         </div>
       )}
     </div>

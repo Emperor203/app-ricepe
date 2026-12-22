@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { AiFillHeart } from 'react-icons/ai';
 import RecipeCard from '../components/RecipeCard';
 import { getFavorites } from '../utils/favorites';
+import { useLang } from '../utils/i18n';
 
 const Favorites = () => {
+  const { t } = useLang();
   const [favorites, setFavorites] = useState(() => getFavorites());
 
   useEffect(() => {
@@ -18,10 +20,10 @@ const Favorites = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-rose-500">
-            <AiFillHeart /> Personal Cookbook
+            <AiFillHeart /> {t.personalCookbook}
           </span>
           <h1 className="mt-1 text-3xl font-extrabold text-[var(--fv-ink)]">
-            Saved Recipes ({favorites.length})
+            {t.savedRecipes} ({favorites.length})
           </h1>
         </div>
 
@@ -29,7 +31,7 @@ const Favorites = () => {
           to="/"
           className="rounded-full bg-[var(--fv-accent)] px-5 py-2 text-xs font-bold text-black transition hover:brightness-110"
         >
-          Explore More
+          {t.exploreMore}
         </Link>
       </div>
 
@@ -42,16 +44,16 @@ const Favorites = () => {
       ) : (
         <div className="fv-surface mt-10 rounded-3xl p-14 text-center">
           <p className="text-base font-semibold text-[var(--fv-ink)]">
-            Your cookbook is empty
+            {t.cookbookEmpty}
           </p>
           <p className="mt-2 text-sm text-[var(--fv-ink-dim)]">
-            Tap the heart icon on any dish to save it here for quick cooking.
+            {t.cookbookHint}
           </p>
           <Link
             to="/"
             className="mt-6 inline-block rounded-full bg-[var(--fv-accent)] px-6 py-2.5 text-sm font-bold text-black"
           >
-            Browse Recipes
+            {t.browseRecipes}
           </Link>
         </div>
       )}

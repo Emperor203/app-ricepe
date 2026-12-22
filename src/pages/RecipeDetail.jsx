@@ -6,6 +6,7 @@ import { extractYoutubeId, fetchByCategory, fetchRecipe } from '../utils';
 import { isFavoriteRecipe, toggleFavoriteRecipe } from '../utils/favorites';
 import Loading from '../components/Loading';
 import RecipeCard from '../components/RecipeCard';
+import { useLang } from '../utils/i18n';
 
 function formatTimer(totalSec) {
   const mins = Math.floor(totalSec / 60)
@@ -17,6 +18,7 @@ function formatTimer(totalSec) {
 
 const RecipeDetail = () => {
   const { id } = useParams();
+  const { t, tCategory } = useLang();
   const [recipe, setRecipe] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -120,12 +122,12 @@ const RecipeDetail = () => {
   if (!recipe) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
-        <p className="text-lg font-semibold text-[var(--fv-ink)]">Recipe not found</p>
+        <p className="text-lg font-semibold text-[var(--fv-ink)]">{t.recipeNotFound}</p>
         <Link
           to="/"
           className="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--fv-accent)] px-5 py-2 text-sm font-bold text-black"
         >
-          <FiArrowLeft /> Back to Home
+          <FiArrowLeft /> {t.backHome}
         </Link>
       </div>
     );
@@ -139,7 +141,7 @@ const RecipeDetail = () => {
           to="/"
           className="fv-surface inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[var(--fv-ink)] transition hover:border-[var(--fv-accent)]"
         >
-          <FiArrowLeft /> All Recipes
+          <FiArrowLeft /> {t.allRecipes}
         </Link>
 
         <div className="flex items-center gap-2">
@@ -149,7 +151,7 @@ const RecipeDetail = () => {
             className="fv-surface inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[var(--fv-ink)] transition hover:border-[var(--fv-accent)]"
           >
             <FiShare2 />
-            {copied ? 'Link Copied!' : 'Share'}
+            {copied ? t.linkCopied : t.share}
           </button>
           <button
             type="button"
@@ -161,7 +163,7 @@ const RecipeDetail = () => {
             }`}
           >
             {fav ? <AiFillHeart /> : <AiOutlineHeart />}
-            {fav ? 'Saved' : 'Save Recipe'}
+            {fav ? t.saved : t.saveRecipe}
           </button>
         </div>
       </div>
@@ -181,12 +183,12 @@ const RecipeDetail = () => {
             <div className="flex flex-wrap gap-2 text-xs font-bold">
               {recipe.strCategory && (
                 <span className="rounded-full bg-[var(--fv-accent)]/15 px-3 py-1 text-[var(--fv-accent)]">
-                  {recipe.strCategory}
+                  {tCategory(recipe.strCategory)}
                 </span>
               )}
               {recipe.strArea && (
                 <span className="rounded-full bg-[var(--fv-accent-warm)]/15 px-3 py-1 text-[var(--fv-accent-warm)]">
-                  {recipe.strArea} Cuisine
+                  {recipe.strArea} • {t.cuisineSuffix}
                 </span>
               )}
             </div>
@@ -199,7 +201,7 @@ const RecipeDetail = () => {
           <div className="fv-surface rounded-2xl p-4">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--fv-accent)]">
-                <FiClock /> Cooking Timer
+                <FiClock /> {t.cookingTimer}
               </span>
               <span
                 className={`font-mono text-2xl font-extrabold ${
@@ -234,7 +236,7 @@ const RecipeDetail = () => {
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--fv-accent)] px-4 py-1.5 text-xs font-bold text-black"
                 >
                   {timerRunning ? <FiPause /> : <FiPlay />}
-                  {timerRunning ? 'Pause' : 'Start'}
+                  {timerRunning ? t.pause : t.start}
                 </button>
                 <button
                   type="button"
@@ -255,10 +257,10 @@ const RecipeDetail = () => {
           <div className="fv-surface rounded-2xl p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-bold text-[var(--fv-ink)]">
-                Ingredients Checklist
+                {t.ingredientsChecklist}
               </h2>
               <span className="text-xs font-semibold text-[var(--fv-accent)]">
-                {checkedCount} / {ingredients.length} ready
+                {checkedCount} / {ingredients.length} {t.ready}
               </span>
             </div>
 
@@ -306,7 +308,7 @@ const RecipeDetail = () => {
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="fv-surface rounded-3xl p-6">
           <h2 className="text-xl font-bold text-[var(--fv-ink)]">
-            Step-by-Step Instructions
+            {t.instructions}
           </h2>
           <ol className="mt-5 space-y-4">
             {steps.map((step, idx) => (
@@ -325,7 +327,7 @@ const RecipeDetail = () => {
         {youtubeId && (
           <div className="fv-surface h-fit rounded-3xl p-6">
             <h2 className="mb-4 text-xl font-bold text-[var(--fv-ink)]">
-              Video Tutorial
+              {t.videoTutorial}
             </h2>
             <div className="aspect-video w-full overflow-hidden rounded-2xl bg-black">
               <iframe
@@ -344,7 +346,7 @@ const RecipeDetail = () => {
       {recommendations.length > 0 && (
         <div className="mt-12">
           <h2 className="mb-5 text-2xl font-bold text-[var(--fv-ink)]">
-            More {recipe.strCategory} Dishes
+            {t.moreDishes} ({tCategory(recipe.strCategory)})
           </h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {recommendations.map((rec) => (

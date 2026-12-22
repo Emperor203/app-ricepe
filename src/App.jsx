@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import RecipeDetail from './pages/RecipeDetail';
 import Favorites from './pages/Favorites';
+import { LangProvider } from './utils/i18n';
 
 function Layout() {
   return (
@@ -19,13 +20,15 @@ function Layout() {
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Layout />}>
-        <Route index element={<Home />} />
-        <Route path="recipes/:id" element={<RecipeDetail />} />
-        <Route path="favorites" element={<Favorites />} />
-      </Route>
-    </Routes>
+    <LangProvider>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="recipes/:id" element={<RecipeDetail />} />
+          <Route path="favorites" element={<Favorites />} />
+        </Route>
+      </Routes>
+    </LangProvider>
   );
 }
 
